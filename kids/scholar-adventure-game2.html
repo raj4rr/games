@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scholar Adventure 9.0 - Arcade Bonus</title>
+    <style>
+        :root { --primary: #fb8c00; --bg: #ffe0b2; --border: #ef6c00; --accent: #fff3e0; }
+        .theme-space { --primary: #7e57c2; --bg: #1a237e; --border: #311b92; --accent: #3949ab; color: white; }
+        .theme-underwater { --primary: #00acc1; --bg: #004d40; --border: #006064; --accent: #00838f; color: #e0f2f1; }
+        body { font-family: 'Comic Sans MS', cursive; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; overflow: hidden; }
+        #game-box { background: white; padding: 30px; border-radius: 40px; border: 10px solid var(--border); text-align: center; width: 480px; box-shadow: 0 15px 0 var(--border); position: relative; z-index: 10; }
+        .theme-space #game-box, .theme-underwater #game-box { background: rgba(0,0,0,0.6); color: white; border-color: var(--primary); backdrop-filter: blur(10px); }
+        #visual { font-size: 100px; margin: 15px 0; }
+        input { width: 80%; padding: 15px; font-size: 24px; border-radius: 15px; border: 3px solid #ccc; text-align: center; text-transform: uppercase; }
+        button { margin-top: 20px; padding: 15px 40px; font-size: 22px; background: var(--primary); color: white; border: none; border-radius: 20px; cursor: pointer; width: 100%; }
+        #arcade-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; display: none; z-index: 5; pointer-events: none; }
+        #arcade-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; z-index: 4; }
+    </style>
+</head>
+<body>
+
+<div id="arcade-overlay"></div>
+<canvas id="arcade-canvas"></canvas>
+
+<div id="game-box">
+    <div id="setup-screen">
+        <h1>🚀 Scholar Adventure</h1>
+        <input type="text" id="player-name" placeholder="Name">
+        <p>Pick Your World:</p>
+        <div style="display:flex; gap:10px;">
+            <button onclick="setTheme('space')">🚀 Space</button>
+            <button onclick="setTheme('farm')">🚜 Farm</button>
+            <button onclick="setTheme('underwater')">🌊 Ocean</button>
+        </div>
+        <button onclick="initGame()">START ADVENTURE</button>
+    </div>
+
+    <div id="main-game" style="display:none;">
+        <div id="visual">🚜</div>
+        <div id="question-text">Ready?</div>
+        <input type="text" id="user-input" placeholder="Answer...">
+        <button onclick="checkAnswer()">SUBMIT</button>
+        <div id="fact-box" style="margin-top:10px; font-size:16px;"></div>
+    </div>
+</div>
+
+<script>
+  const banks = {
+    farm: [
+        {w:"COW", i:"🐄", f:"Cows have best friends and get stressed if they are apart!"},
+        {w:"PIG", i:"🐖", f:"Pigs are very clean animals and keep their sleeping area tidy."},
+        {w:"HEN", i:"🐔", f:"Hens talk to their chicks while they are still inside the egg!"},
+        {w:"HAY", i:"🌾", f:"Hay is just dried grass that animals eat in the winter."},
+        {w:"MUD", i:"💩", f:"Pigs roll in mud to stay cool because they cannot sweat."},
+        {w:"GOAT", i:"🐐", f:"Goats have rectangular pupils to see danger coming from the side."},
+        {w:"DUCK", i:"🦆", f:"Ducks have waterproof feathers to keep their skin dry."},
+        {w:"HORSE", i:"🐎", f:"Horses can sleep both standing up and lying down."},
+        {w:"SHEEP", i:"🐑", f:"Sheep can recognize up to 50 different faces of their friends."},
+        {w:"CORN", i:"🌽", f:"An ear of corn always has an even number of rows."},
+        {w:"BARN", i:"🏠", f:"Barns were traditionally painted red because the paint was cheap!"},
+        {w:"APPLE", i:"🍎", f:"Apples float because they are 25 percent air."},
+        {w:"CHICK", i:"🐣", f:"Chicks use a special 'egg tooth' on their beak to break out."},
+        {w:"FARMER", i:"👨‍🌾", f:"Farmers work very hard to grow the food we eat every day."},
+        {w:"TRACTOR", i:"🚜", f:"Some modern tractors use GPS to drive themselves!"},
+        {w:"GOOSE", i:"🪿", f:"Geese are excellent 'guard dogs' because they make a lot of noise."},
+        {w:"WHEAT", i:"🌾", f:"Wheat is used to make flour for bread, pasta, and cake."},
+        {w:"EGG", i:"🥚", f:"The color of an egg depends on the breed of the chicken."},
+        {w:"DONKEY", i:"🫏", f:"Donkeys have a very strong memory and can remember places for years."},
+        {w:"GARDEN", i:"🌻", f:"Bees visit gardens to collect nectar and help flowers grow."},
+        {w:"PUMPKIN", i:"🎃", f:"Pumpkins are actually fruits, not vegetables!"},
+        {w:"CAT", i:"🐈", f:"Farm cats help by keeping mice away from the grain."},
+        {w:"DOG", i:"🐕", f:"Sheepdogs can hear sounds that humans cannot hear."},
+        {w:"WOOL", i:"🧶", f:"Wool from sheep is used to make warm sweaters and blankets."},
+        {w:"MILK", i:"🥛", f:"One cow can produce about 25 glasses of milk a day."},
+        {w:"ROOSTER", i:"🐓", f:"Roosters crow to tell other roosters to stay away from their area."},
+        {w:"CARROT", i:"🥕", f:"Carrots were originally purple before they were orange!"},
+        {w:"POTATO", i:"🥔", f:"Potatoes were the first vegetable ever grown in space."},
+        {w:"TURKEY", i:"🦃", f:"Turkeys can run up to 25 miles per hour!"},
+        {w:"HONEY", i:"🍯", f:"Honey never spoils. People found 3,000-year-old honey that was still edible!"},
+        {w:"BEE", i:"🐝", f:"Bees have five eyes—two big ones and three small ones on top."},
+        {w:"MOUSE", i:"🐭", f:"Mice use their whiskers to feel the world around them."},
+        {w:"POND", i:"💧", f:"Farm ponds help provide water for animals during hot days."},
+        {w:"SEED", i:"🌱", f:"Giant pumpkins can grow from a seed the size of a coin!"}
+    ],
+    space: [
+        {w:"SUN", i:"☀️", f:"The Sun is so big that 1 million Earths could fit inside it."},
+        {w:"MOON", i:"🌙", f:"The Moon has no wind, so footprints there stay for millions of years."},
+        {w:"MARS", i:"🔴", f:"On Mars, the sun sets in a beautiful blue color!"},
+        {w:"STAR", i:"⭐", f:"Stars are giant balls of glowing gas in the sky."},
+        {w:"SHIP", i:"🚀", f:"Rockets go 7 miles per second to escape Earth's gravity."},
+        {w:"ALIEN", i:"👽", f:"Scientists listen for radio signals from other planets."},
+        {w:"COMET", i:"☄️", f:"Comets are like giant, dirty snowballs made of ice and dust."},
+        {w:"EARTH", i:"🌍", f:"Earth is the only planet we know of that has life."},
+        {w:"ROVER", i:"🚜", f:"Rovers are robot scientists that explore the surface of Mars."},
+        {w:"SATURN", i:"🪐", f:"Saturn's rings are made of billions of pieces of ice and rock."},
+        {w:"ORBIT", i:"🔄", f:"The Earth takes 365 days to orbit the Sun once."},
+        {w:"GALAXY", i:"🌌", f:"Our galaxy is called the Milky Way because it looks like spilt milk."},
+        {w:"PILOT", i:"👨‍🚀", f:"Astronauts grow taller in space because there is no gravity."},
+        {w:"SOLAR", i:"☀️", f:"Solar panels turn sunlight into electricity for space stations."},
+        {w:"PLUTO", i:"❄️", f:"Pluto is so far away it takes 248 years to go around the Sun."},
+        {w:"NEPTUNE", i:"🔵", f:"Neptune has the strongest winds in the entire solar system."},
+        {w:"VENUS", i:"🔥", f:"Venus is the hottest planet, even hotter than Mercury!"},
+        {w:"METEOR", i:"🌠", f:"A shooting star is actually a small rock burning up in the sky."},
+        {w:"TELESCOPE", i:"🔭", f:"Telescopes are like time machines; they show us the past!"},
+        {w:"BLACKHOLE", i:"🕳️", f:"A black hole is a place where gravity is so strong even light cannot escape."},
+        {w:"STATION", i:"🛰️", f:"The Space Station goes around the Earth 16 times every day."},
+        {w:"VOID", i:"⬛", f:"In space, there is no sound because there is no air."},
+        {w:"JUPITER", i:"🌀", f:"Jupiter has a giant red storm that has lasted for over 300 years."},
+        {w:"GRAVITY", i:"🧲", f:"Gravity is the invisible force that pulls everything down."},
+        {w:"UFO", i:"🛸", f:"UFO stands for Unidentified Flying Object."},
+        {w:"MERCURY", i:"⚪", f:"Mercury is the smallest planet and closest to the Sun."},
+        {w:"ROCKET", i:"🚀", f:"Rockets burn 11,000 pounds of fuel every single second!"},
+        {w:"CRATER", i:"🕳️", f:"Craters are holes made when space rocks hit a planet."},
+        {w:"PLANET", i:"🪐", f:"There are 8 official planets in our solar system."},
+        {w:"LIGHT", i:"💡", f:"Light travels faster than anything else in the universe."},
+        {w:"ASTEROID", i:"🪨", f:"Asteroids are leftover pieces from when the solar system began."},
+        {w:"OXYGEN", i:"💨", f:"Astronauts must bring their own air to breathe in space."},
+        {w:"SUIT", i:"👨‍🚀", f:"Space suits protect astronauts from the freezing cold of space."}
+    ],
+    underwater: [
+        {w:"FISH", i:"🐟", f:"Most fish breathe underwater using parts called gills."},
+        {w:"SHARK", i:"🦈", f:"Sharks have no bones; their skeletons are made of cartilage!"},
+        {w:"WHALE", i:"🐋", f:"A blue whale's heart is as big as a bumper car."},
+        {w:"SHELL", i:"🐚", f:"Shells are the hard 'houses' that sea animals leave behind."},
+        {w:"CRAB", i:"🦀", f:"Crabs have 10 legs and walk sideways to move faster."},
+        {w:"SQUID", i:"🦑", f:"Squids spray dark ink to hide from hungry predators."},
+        {w:"SHRIMP", i:"🦐", f:"A shrimp's heart is located inside its head!"},
+        {w:"TURTLE", i:"🐢", f:"Sea turtles return to the same beach where they were born."},
+        {w:"OCEAN", i:"🌊", f:"Oceans cover over 70 percent of our entire planet."},
+        {w:"CORAL", i:"🪸", f:"Coral reefs are built by tiny animals and are home to many fish."},
+        {w:"OCTOPUS", i:"🐙", f:"An octopus has three hearts and blue blood!"},
+        {w:"SUB", i:"🚢", f:"Submarines use light and sound to see in the dark deep sea."},
+        {w:"SAND", i:"🏖️", f:"Most sand is made of broken rocks and crushed seashells."},
+        {w:"パール", i:"⚪", f:"Pearls are made by oysters to protect themselves from sand."},
+        {w:"BUBBLES", i:"🫧", f:"Whales blow bubbles to trap schools of fish for a snack."},
+        {w:"DOLPHIN", i:"🐬", f:"Dolphins sleep with one eye open to watch for sharks."},
+        {w:"JELLYFISH", i:"🪼", f:"Jellyfish have no brains, no hearts, and no bones."},
+        {w:"SEAHORSE", i:"🦄", f:"Seahorses are the only fish that swim in an upright position."},
+        {w:"TREASURE", i:"💰", f:"There is more gold at the bottom of the ocean than in banks!"},
+        {w:"ANCHOR", i:"⚓", f:"Anchors keep big ships from floating away in the wind."},
+        {w:"REEF", i:"🐠", f:"Great Barrier Reef is so big it can be seen from space!"},
+        {w:"SNAIL", i:"🐌", f:"Sea snails have thousands of tiny teeth on their tongues."},
+        {w:"KELP", i:"🌿", f:"Kelp is a giant seaweed that can grow 2 feet in one day."},
+        {w:"EEL", i:"🐍", f:"Some eels can send out electricity to hunt for food."},
+        {w:"RAY", i:"🛹", f:"Stingrays are cousins of sharks and have no bones either."},
+        {w:"DIVE", i:"🤿", f:"Divers wear fins on their feet to help them swim like a fish."},
+        {w:"TIDE", i:"🌊", f:"The moon's gravity pulls the ocean water to create tides."},
+        {w:"STARFISH", i:"⭐", f:"Starfish can grow a whole new arm if they lose one."},
+        {w:"CLAM", i:"🐚", f:"Giant clams can live to be over 100 years old."},
+        {w:"BLUE", i:"💙", f:"The deep ocean is dark because sunlight cannot reach that far."},
+        {w:"SALT", i:"🧂", f:"If you removed all the salt from the ocean, it would cover the land."},
+        {w:"WAVE", i:"🌊", f:"Wind blowing over the water creates the waves we see at the beach."},
+        {w:"ORCA", i:"🐳", f:"Orcas are actually the largest members of the dolphin family."}
+    ]
+};
+
+
+    let userName = "", currentTheme = "space", currentAnswer = "", totalCorrect = 0;
+    const synth = window.speechSynthesis;
+    const canvas = document.getElementById('arcade-canvas');
+    const ctx = canvas.getContext('2d');
+    let items = [], gameActive = false;
+
+    function speak(t) { synth.speak(new SpeechSynthesisUtterance(t)); }
+    function setTheme(t) { currentTheme = t; document.body.className = "theme-" + t; }
+
+    function initGame() {
+        userName = document.getElementById('player-name').value || "Explorer";
+        document.getElementById('setup-screen').style.display = "none";
+        document.getElementById('main-game').style.display = "block";
+        nextTask();
+    }
+
+    function nextTask() {
+        document.getElementById('user-input').value = "";
+        let bank = banks[currentTheme];
+        let item = bank[Math.floor(Math.random() * bank.length)];
+        currentAnswer = item.w;
+        let scrambled = item.w.split('').sort(() => 0.5 - Math.random()).join('');
+        document.getElementById('visual').innerText = item.i;
+        document.getElementById('question-text').innerHTML = `<b>Unscramble: ${scrambled}</b>`;
+    }
+
+    function checkAnswer() {
+        if (document.getElementById('user-input').value.toUpperCase().trim() === currentAnswer) {
+            totalCorrect++;
+            speak("Well done " + userName);
+            if (totalCorrect % 5 === 0) startArcade();
+            else nextTask();
+        }
+    }
+
+    // BONUS ARCADE LOGIC
+    function startArcade() {
+        speak("Bonus Round! Catch the items!");
+        document.getElementById('arcade-overlay').style.display = 'block';
+        canvas.style.display = 'block';
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        gameActive = true;
+        items = [];
+        
+        let timer = 10; // 10 second bonus round
+        const countdown = setInterval(() => {
+            timer--;
+            if (timer <= 0) {
+                gameActive = false;
+                clearInterval(countdown);
+                canvas.style.display = 'none';
+                document.getElementById('arcade-overlay').style.display = 'none';
+                nextTask();
+            }
+        }, 1000);
+        updateArcade();
+    }
+
+    window.addEventListener('mousemove', (e) => {
+        if (!gameActive) return;
+        items.forEach((it, idx) => {
+            if (Math.abs(it.x - e.clientX) < 50 && Math.abs(it.y - e.clientY) < 50) {
+                items.splice(idx, 1);
+                speak("Ping!");
+            }
+        });
+    });
+
+    function updateArcade() {
+        if (!gameActive) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (Math.random() < 0.05) {
+            items.push({ x: Math.random() * canvas.width, y: -50, s: 3 + Math.random() * 5 });
+        }
+        items.forEach(it => {
+            it.y += it.s;
+            ctx.font = "50px serif";
+            let icon = currentTheme === 'farm' ? '🍎' : (currentTheme === 'space' ? '⭐' : '🐚');
+            ctx.fillText(icon, it.x, it.y);
+        });
+        requestAnimationFrame(updateArcade);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Create Browser-Based Games"
+  short_description: "Plan, build, and tune browser games end-to-end"
+  default_prompt: "Use $create-browser-based-games to plan and build a browser game in this repo, implement PLAN.md, and log progress under .logs/."
+
+policy:
+  allow_implicit_invocation: true

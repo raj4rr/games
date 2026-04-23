@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Speed Racer Ultimate</title>
+<style>
+  body { margin:0; overflow:hidden; background:#111; font-family:Arial; }
+  canvas { display:block; margin:auto; background:#333; }
+  #menu { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); color:white; text-align:center; z-index:10; }
+  button { padding:10px 20px; margin:5px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="menu">
+  <h2>Select Car</h2>
+  <button onclick="selectCar(0)">🚗 Red</button>
+  <button onclick="selectCar(1)">🏎️ Fast</button>
+  <br>
+  <button onclick="startGame()">Start Game</button>
+</div>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 400;
+canvas.height = 600;
+
+// Sound
+const crashSound = new Audio('https://actions.google.com/sounds/v1/impacts/explosion.ogg');
+
+// Images
+const playerImgs = [new Image(), new Image()];
+playerImgs[0].src = 'https://i.imgur.com/7Qx6pQy.png';
+playerImgs[1].src = 'https://i.imgur.com/8Qf6Q0p.png';
+const enemyImg = new Image(); enemyImg.src = 'https://i.imgur.com/Z6X6Q0p.png';
+const policeImg = new Image(); policeImg.src = 'https://i.imgur.com/9Xn4Q0p.png';
+
+let laneWidth = canvas.width / 3;
+let lanes = [laneWidth*0.5 - 25, laneWidth*1.5 - 25, laneWidth*2.5 - 25];
+
+let cars = [
+  {speed:5, img:playerImgs[0]},
+  {speed:7, img:playerImgs[1]}
+];
+
+let player=null, obstacles=[], police=null;
+let score=0, gameRunning=false, selectedCar=0;
+let roadOffset=0, tilt=0, boosting=false;
+let shake=0, particles=[];
+
+function selectCar(i){ selectedCar=i; alert('Selected car'); }
+
+function startGame(){
+  document.getElementById('menu').style.display='none';
+  player={ lane:1,y:500,w:50,h:80,speed:cars[selectedCar].speed,img:cars[selectedCar].img };
+  police={ lane:1,y:650,w:50,h:80 };
+  obstacles=[]; score=0; gameRunning=true;
+  canvas.focus();
+}
+
+window.addEventListener('keydown',e=>{
+  if(!gameRunning) return;
+  if(['ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+
+  if(e.key==='ArrowLeft' && player.lane>0){ player.lane--; tilt=-10; }
+  if(e.key==='ArrowRight' && player.lane<2){ player.lane++; tilt=10; }
+});
+
+canvas.setAttribute('tabindex','0');
+
+function spawnObstacle(){
+  if(!gameRunning) return;
+  obstacles.push({ lane:Math.floor(Math.random()*3), y:-80, w:50,h:80 });
+}
+setInterval(spawnObstacle,1000);
+
+function createExplosion(x,y){
+  for(let i=0;i<20;i++){
+    particles.push({
+      x,y,
+      dx:(Math.random()-0.5)*6,
+      dy:(Math.random()-0.5)*6,
+      life:30
+    });
+  }
+  shake=15;
+  crashSound.currentTime=0;
+  crashSound.play();
+}
+
+function updateParticles(){
+  particles.forEach(p=>{
+    p.x+=p.dx;
+    p.y+=p.dy;
+    p.life--;
+  });
+  particles=particles.filter(p=>p.life>0);
+}
+
+function drawParticles(){
+  particles.forEach(p=>{
+    ctx.fillStyle='orange';
+    ctx.fillRect(p.x,p.y,4,4);
+  });
+}
+
+function drawRoad(){
+  ctx.fillStyle='#555';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  ctx.strokeStyle='white'; ctx.lineWidth=5;
+  for(let i=1;i<3;i++){
+    for(let y=-20;y<canvas.height;y+=40){
+      ctx.beginPath();
+      ctx.moveTo(i*laneWidth,y+roadOffset);
+      ctx.lineTo(i*laneWidth,y+20+roadOffset);
+      ctx.stroke();
+    }
+  }
+
+  roadOffset+=5;
+  if(roadOffset>40) roadOffset=0;
+}
+
+function drawCar(img,x,y,w,h,angle=0){
+  ctx.save();
+
+  if(shake>0){
+    ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+    shake*=0.9;
+  }
+
+  ctx.translate(x+w/2,y+h/2);
+  ctx.rotate(angle*Math.PI/180);
+  ctx.drawImage(img,-w/2,-h/2,w,h);
+  ctx.restore();
+}
+
+function update(){
+  if(!gameRunning) return;
+  tilt*=0.9;
+
+  obstacles.forEach(o=>{
+    o.y+=5;
+
+    if(player && player.lane===o.lane && o.y+o.h>player.y && o.y<player.y+player.h){
+      createExplosion(lanes[player.lane]+25,player.y+40);
+      gameRunning=false;
+    }
+  });
+
+  obstacles=obstacles.filter(o=>o.y<canvas.height);
+
+  if(police){
+    police.y-=0.5;
+    if(player && police.y<player.y+100){
+      createExplosion(lanes[player.lane]+25,player.y+40);
+      gameRunning=false;
+    }
+  }
+
+  updateParticles();
+  score++;
+}
+
+function draw(){
+  drawRoad();
+
+  if(player && gameRunning){
+    drawCar(player.img,lanes[player.lane],player.y,player.w,player.h,tilt);
+  }
+
+  obstacles.forEach(o=> drawCar(enemyImg,lanes[o.lane],o.y,50,80));
+  if(police) drawCar(policeImg,lanes[police.lane],police.y,50,80);
+
+  drawParticles();
+
+  ctx.fillStyle='white';
+  ctx.fillText('Score:'+score,10,20);
+
+  if(!gameRunning && player){
+    ctx.font='30px Arial';
+    ctx.fillText('CRASH!',130,300);
+  }
+}
+
+function loop(){ update(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>

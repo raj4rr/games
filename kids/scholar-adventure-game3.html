@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scholar Adventure FINAL</title>
+<style>
+body{margin:0;font-family:Arial;background:#1e1e2f;color:#fff;text-align:center}
+#app{max-width:420px;margin:auto;padding:20px}
+.card{background:#ffffff10;border-radius:20px;padding:20px}
+button,input{padding:12px;border-radius:10px;border:none;width:100%;margin:5px;font-size:18px}
+#emoji{font-size:70px}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="setup" class="card">
+<h2>🎮 Scholar Adventure</h2>
+<select id="mode">
+<option value="word">Word Puzzle</option>
+<option value="math">Math Puzzle</option>
+</select>
+<button onclick="startGame()">Start</button>
+</div>
+
+<div id="game" class="card" style="display:none">
+<h3 id="level"></h3>
+<div id="emoji">🧠</div>
+<div id="question"></div>
+<input id="answer">
+<button onclick="check()">Submit</button>
+<p id="result"></p>
+<p>⭐ <span id="score">0</span> | ❤️ <span id="lives">3</span></p>
+</div>
+</div>
+
+<script>
+const words=["COW","PIG","HORSE","GOAT","DUCK","APPLE","MANGO","CAR","TRAIN","ROCKET","PLANET","OCEAN","SHARK","WHALE","BOOK","PENCIL","DRAGON","MAGIC","WEATHER","RAIN","SUN","CLOUD"];
+
+let state={mode:"word",score:0,lives:3,level:1};
+let correctAnswer="";
+
+function startGame(){
+state.mode=document.getElementById('mode').value;
+document.getElementById('setup').style.display='none';
+document.getElementById('game').style.display='block';
+next();
+}
+
+function next(){
+document.getElementById('result').innerText="";
+document.getElementById('level').innerText="Level "+state.level;
+
+if(state.mode==="word"){
+let w=words[Math.floor(Math.random()*words.length)];
+correctAnswer=w;
+let scrambled=w.split('').sort(()=>0.5-Math.random()).join('');
+document.getElementById('question').innerText="Unscramble: "+scrambled;
+}
+
+if(state.mode==="math"){
+let a=Math.floor(Math.random()*10)+1;
+let b=Math.floor(Math.random()*10)+1;
+let ops=["+","-","*","/"];
+let op=ops[Math.floor(Math.random()*4)];
+
+if(op==="+") correctAnswer=a+b;
+if(op==="-") correctAnswer=a-b;
+if(op==="*") correctAnswer=a*b;
+if(op==="/"){
+correctAnswer=a;
+b=1+Math.floor(Math.random()*9);
+a=correctAnswer*b;
+}
+
+document.getElementById('question').innerText=`Solve: ${a} ${op} ${b}`;
+}
+
+document.getElementById('answer').value="";
+}
+
+function check(){
+let val=document.getElementById('answer').value.toUpperCase();
+
+if(val==correctAnswer){
+state.score+=10;
+state.level++;
+document.getElementById('result').innerText="✅ Correct";
+}else{
+state.lives--;
+document.getElementById('result').innerText="❌ Wrong (Ans: "+correctAnswer+")";
+}
+
+update();
+
+if(state.lives<=0){
+alert("Game Over! Score: "+state.score);
+location.reload();
+return;
+}
+
+setTimeout(next,1200);
+}
+
+function update(){
+document.getElementById('score').innerText=state.score;
+document.getElementById('lives').innerText=state.lives;
+}
+</script>
+</body>
+</html>

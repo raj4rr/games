@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scholar Adventure 8.0 - Fun Facts</title>
+    <style>
+        :root { --primary: #fb8c00; --bg: #ffe0b2; --border: #ef6c00; --accent: #fff3e0; }
+        .theme-space { --primary: #7e57c2; --bg: #1a237e; --border: #311b92; --accent: #3949ab; color: white; }
+        .theme-underwater { --primary: #00acc1; --bg: #004d40; --border: #006064; --accent: #00838f; color: #e0f2f1; }
+        body { font-family: 'Comic Sans MS', cursive; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; transition: 0.5s; }
+        #game-box { background: white; padding: 30px; border-radius: 40px; border: 10px solid var(--border); text-align: center; width: 480px; box-shadow: 0 15px 0 var(--border); color: #333; position: relative; }
+        .theme-space #game-box, .theme-underwater #game-box { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); color: white; border-color: var(--primary); }
+        #visual { font-size: 100px; margin: 15px 0; }
+        #question-text { font-size: 24px; margin-bottom: 15px; min-height: 70px; }
+        #fact-box { font-size: 18px; color: #555; background: #fffde7; padding: 10px; border-radius: 10px; margin-top: 10px; display: none; }
+        .theme-space #fact-box, .theme-underwater #fact-box { color: #fff; background: rgba(0,0,0,0.3); }
+        input { width: 85%; padding: 15px; font-size: 24px; border-radius: 15px; border: 3px solid #ccc; text-align: center; outline: none; text-transform: uppercase; }
+        button { margin-top: 20px; padding: 15px 40px; font-size: 22px; background: var(--primary); color: white; border: none; border-radius: 20px; cursor: pointer; box-shadow: 0 6px 0 var(--border); width: 100%; }
+        #main-game { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-box">
+    <div id="setup-screen">
+        <h1>🚀 Scholar Adventure</h1>
+        <input type="text" id="player-name" placeholder="Enter Your Name">
+        <p>Pick Your World:</p>
+        <div style="display:flex; gap:10px; margin:10px 0;">
+            <button onclick="setTheme('space')">🚀 Space</button>
+            <button onclick="setTheme('farm')">🚜 Farm</button>
+            <button onclick="setTheme('underwater')">🌊 Ocean</button>
+            
+        </div>
+        <div style="display:flex; gap:10px; margin:10px 0;">
+            
+             <button onclick="setTheme('jungle')">🌴 Jungle</button>
+             <button onclick="setTheme('Vehicles')">🚗 Vehicles</button>
+             <button onclick="setTheme('jungle')">🍔 Food</button>
+        </div>
+        <div style="display:flex; gap:10px; margin:10px 0;">
+            
+             <button onclick="setTheme('jungle')">🏰 Fantasy</button>
+             <button onclick="setTheme('jungle')">🏫 School</button>
+             <button onclick="setTheme('jungle')">🍔🌦️ Weather</button>
+        </div>
+        
+        <button onclick="initGame()">START ADVENTURE</button>
+    </div>
+
+    <div id="main-game">
+        <div id="visual">🚀</div>
+        <div id="question-text">Ready?</div>
+        <input type="text" id="user-input" placeholder="?">
+        <button onclick="checkAnswer()">CHECK ANSWER</button>
+        <div id="fact-box"></div>
+    </div>
+</div>
+
+<script>
+    const banks = {
+        farm: [
+            {w:"COW", i:"🐄", f:"Cows can recognise their names and even have best friends!"},
+            {w:"PIG", i:"🐖", f:"Pigs are the 4th smartest animal, right after dolphins!"},
+            {w:"CHICKEN", i:"🐓", f:"Chickens can recognize up to 100 different faces."},
+            {w:"GOAT", i:"🐐", f:"Goats were the first animals ever to be tamed by humans."},
+            {w:"HORSE", i:"🐎", f:"Horses can sleep both lying down and standing up!"},
+            {w:"SHEEP", i:"🐑", f:"Sheep have rectangular pupils that let them see behind themselves."},
+            {w:"DUCK", i:"🦆", f:"Ducks have waterproof feathers to stay dry while swimming."},
+            {w:"TURKEY", i:"🦃", f:"Every turkey has its own unique voice to talk to friends."},
+            {w:"TRACTOR", i:"🚜", f:"Tractors are like super-strong robots for farm work!"},
+            {w:"CORN", i:"🌽", f:"One ear of corn always has an even number of rows."},
+             {w:"COW", i:"🐄", f:"Cows have best friends and get stressed if they are apart!"},
+        {w:"PIG", i:"🐖", f:"Pigs are very clean animals and keep their sleeping area tidy."},
+        {w:"HEN", i:"🐔", f:"Hens talk to their chicks while they are still inside the egg!"},
+        {w:"HAY", i:"🌾", f:"Hay is just dried grass that animals eat in the winter."},
+        {w:"MUD", i:"💩", f:"Pigs roll in mud to stay cool because they cannot sweat."},
+        {w:"GOAT", i:"🐐", f:"Goats have rectangular pupils to see danger coming from the side."},
+        {w:"DUCK", i:"🦆", f:"Ducks have waterproof feathers to keep their skin dry."},
+        {w:"HORSE", i:"🐎", f:"Horses can sleep both standing up and lying down."},
+        {w:"SHEEP", i:"🐑", f:"Sheep can recognize up to 50 different faces of their friends."},
+        {w:"CORN", i:"🌽", f:"An ear of corn always has an even number of rows."},
+        {w:"BARN", i:"🏠", f:"Barns were traditionally painted red because the paint was cheap!"},
+        {w:"APPLE", i:"🍎", f:"Apples float because they are 25 percent air."},
+        {w:"CHICK", i:"🐣", f:"Chicks use a special 'egg tooth' on their beak to break out."},
+        {w:"FARMER", i:"👨‍🌾", f:"Farmers work very hard to grow the food we eat every day."},
+        {w:"TRACTOR", i:"🚜", f:"Some modern tractors use GPS to drive themselves!"},
+        {w:"GOOSE", i:"🪿", f:"Geese are excellent 'guard dogs' because they make a lot of noise."},
+        {w:"WHEAT", i:"🌾", f:"Wheat is used to make flour for bread, pasta, and cake."},
+        {w:"EGG", i:"🥚", f:"The color of an egg depends on the breed of the chicken."},
+        {w:"DONKEY", i:"🫏", f:"Donkeys have a very strong memory and can remember places for years."},
+        {w:"GARDEN", i:"🌻", f:"Bees visit gardens to collect nectar and help flowers grow."},
+        {w:"PUMPKIN", i:"🎃", f:"Pumpkins are actually fruits, not vegetables!"},
+        {w:"CAT", i:"🐈", f:"Farm cats help by keeping mice away from the grain."},
+        {w:"DOG", i:"🐕", f:"Sheepdogs can hear sounds that humans cannot hear."},
+        {w:"WOOL", i:"🧶", f:"Wool from sheep is used to make warm sweaters and blankets."},
+        {w:"MILK", i:"🥛", f:"One cow can produce about 25 glasses of milk a day."},
+        {w:"ROOSTER", i:"🐓", f:"Roosters crow to tell other roosters to stay away from their area."},
+        {w:"CARROT", i:"🥕", f:"Carrots were originally purple before they were orange!"},
+        {w:"POTATO", i:"🥔", f:"Potatoes were the first vegetable ever grown in space."},
+        {w:"TURKEY", i:"🦃", f:"Turkeys can run up to 25 miles per hour!"},
+        {w:"HONEY", i:"🍯", f:"Honey never spoils. People found 3,000-year-old honey that was still edible!"},
+        {w:"BEE", i:"🐝", f:"Bees have five eyes—two big ones and three small ones on top."},
+        {w:"MOUSE", i:"🐭", f:"Mice use their whiskers to feel the world around them."},
+        {w:"POND", i:"💧", f:"Farm ponds help provide water for animals during hot days."},
+        {w:"SEED", i:"🌱", f:"Giant pumpkins can grow from a seed the size of a coin!"}
+        ],
+        space: [
+            {w:"SUN", i:"☀️", f:"One million Earths could fit inside the Sun!"},
+            {w:"MOON", i:"🌙", f:"The Moon was once a part of the Earth billions of years ago."},
+            {w:"MARS", i:"🔴", f:"Sunsets on Mars appear blue instead of red!"},
+            {w:"SATURN", i:"🪐", f:"Saturn is so light it would float in a giant bathtub."},
+            {w:"JUPITER", i:"🌀", f:"Jupiter has a storm called the Red Spot that is 300 years old!"},
+            {w:"STARS", i:"✨", f:"There are more stars in space than grains of sand on Earth."},
+            {w:"ROCKET", i:"🚀", f:"Rockets need to travel 17,000 mph to reach space!"},
+            {w:"COMET", i:"☄️", f:"Comets are like giant dirty snowballs made of ice and dust."},
+            {w:"ALIEN", i:"👽", f:"Scientists use big telescopes to listen for alien signals."},
+            {w:"GALAXY", i:"🌌", f:"Our galaxy, the Milky Way, has billions of stars!"},
+            {w:"SUN", i:"☀️", f:"The Sun is so big that 1 million Earths could fit inside it."},
+        {w:"MOON", i:"🌙", f:"The Moon has no wind, so footprints there stay for millions of years."},
+        {w:"MARS", i:"🔴", f:"On Mars, the sun sets in a beautiful blue color!"},
+        {w:"STAR", i:"⭐", f:"Stars are giant balls of glowing gas in the sky."},
+        {w:"SHIP", i:"🚀", f:"Rockets go 7 miles per second to escape Earth's gravity."},
+        {w:"ALIEN", i:"👽", f:"Scientists listen for radio signals from other planets."},
+        {w:"COMET", i:"☄️", f:"Comets are like giant, dirty snowballs made of ice and dust."},
+        {w:"EARTH", i:"🌍", f:"Earth is the only planet we know of that has life."},
+        {w:"ROVER", i:"🚜", f:"Rovers are robot scientists that explore the surface of Mars."},
+        {w:"SATURN", i:"🪐", f:"Saturn's rings are made of billions of pieces of ice and rock."},
+        {w:"ORBIT", i:"🔄", f:"The Earth takes 365 days to orbit the Sun once."},
+        {w:"GALAXY", i:"🌌", f:"Our galaxy is called the Milky Way because it looks like spilt milk."},
+        {w:"PILOT", i:"👨‍🚀", f:"Astronauts grow taller in space because there is no gravity."},
+        {w:"SOLAR", i:"☀️", f:"Solar panels turn sunlight into electricity for space stations."},
+        {w:"PLUTO", i:"❄️", f:"Pluto is so far away it takes 248 years to go around the Sun."},
+        {w:"NEPTUNE", i:"🔵", f:"Neptune has the strongest winds in the entire solar system."},
+        {w:"VENUS", i:"🔥", f:"Venus is the hottest planet, even hotter than Mercury!"},
+        {w:"METEOR", i:"🌠", f:"A shooting star is actually a small rock burning up in the sky."},
+        {w:"TELESCOPE", i:"🔭", f:"Telescopes are like time machines; they show us the past!"},
+        {w:"BLACKHOLE", i:"🕳️", f:"A black hole is a place where gravity is so strong even light cannot escape."},
+        {w:"STATION", i:"🛰️", f:"The Space Station goes around the Earth 16 times every day."},
+        {w:"VOID", i:"⬛", f:"In space, there is no sound because there is no air."},
+        {w:"JUPITER", i:"🌀", f:"Jupiter has a giant red storm that has lasted for over 300 years."},
+        {w:"GRAVITY", i:"🧲", f:"Gravity is the invisible force that pulls everything down."},
+        {w:"UFO", i:"🛸", f:"UFO stands for Unidentified Flying Object."},
+        {w:"MERCURY", i:"⚪", f:"Mercury is the smallest planet and closest to the Sun."},
+        {w:"ROCKET", i:"🚀", f:"Rockets burn 11,000 pounds of fuel every single second!"},
+        {w:"CRATER", i:"🕳️", f:"Craters are holes made when space rocks hit a planet."},
+        {w:"PLANET", i:"🪐", f:"There are 8 official planets in our solar system."},
+        {w:"LIGHT", i:"💡", f:"Light travels faster than anything else in the universe."},
+        {w:"ASTEROID", i:"🪨", f:"Asteroids are leftover pieces from when the solar system began."},
+        {w:"OXYGEN", i:"💨", f:"Astronauts must bring their own air to breathe in space."},
+        {w:"SUIT", i:"👨‍🚀", f:"Space suits protect astronauts from the freezing cold of space."}
+        ],
+        underwater: [
+            {w:"SHARK", i:"🦈", f:"Sharks do not have any bones; they are made of cartilage!"},
+            {w:"WHALE", i:"🐋", f:"A blue whale's heart is as big as a small car!"},
+            {w:"OCTOPUS", i:"🐙", f:"An octopus has three hearts and blue blood."},
+            {w:"CRAB", i:"🦀", f:"Crabs walk sideways to move faster across the sand."},
+            {w:"TURTLE", i:"🐢", f:"Sea turtles can travel thousands of miles across the ocean."},
+            {w:"FISH", i:"🐟", f:"Some fish can live for over 400 years!"},
+            {w:"CORAL", i:"🪸", f:"Coral reefs are the largest living structures on Earth."},
+            {w:"OCEAN", i:"🌊", f:"Oceans produce 70% of the oxygen we breathe!"},
+            {w:"DOLPHIN", i:"🐬", f:"Dolphins give each other unique names using whistles."},
+            {w:"SHELL", i:"🐚", f:"Shells are actually the hard 'skeletons' of sea creatures."},
+            {w:"FISH", i:"🐟", f:"Most fish breathe underwater using parts called gills."},
+        {w:"SHARK", i:"🦈", f:"Sharks have no bones; their skeletons are made of cartilage!"},
+        {w:"WHALE", i:"🐋", f:"A blue whale's heart is as big as a bumper car."},
+        {w:"SHELL", i:"🐚", f:"Shells are the hard 'houses' that sea animals leave behind."},
+        {w:"CRAB", i:"🦀", f:"Crabs have 10 legs and walk sideways to move faster."},
+        {w:"SQUID", i:"🦑", f:"Squids spray dark ink to hide from hungry predators."},
+        {w:"SHRIMP", i:"🦐", f:"A shrimp's heart is located inside its head!"},
+        {w:"TURTLE", i:"🐢", f:"Sea turtles return to the same beach where they were born."},
+        {w:"OCEAN", i:"🌊", f:"Oceans cover over 70 percent of our entire planet."},
+        {w:"CORAL", i:"🪸", f:"Coral reefs are built by tiny animals and are home to many fish."},
+        {w:"OCTOPUS", i:"🐙", f:"An octopus has three hearts and blue blood!"},
+        {w:"SUB", i:"🚢", f:"Submarines use light and sound to see in the dark deep sea."},
+        {w:"SAND", i:"🏖️", f:"Most sand is made of broken rocks and crushed seashells."},
+        {w:"パール", i:"⚪", f:"Pearls are made by oysters to protect themselves from sand."},
+        {w:"BUBBLES", i:"🫧", f:"Whales blow bubbles to trap schools of fish for a snack."},
+        {w:"DOLPHIN", i:"🐬", f:"Dolphins sleep with one eye open to watch for sharks."},
+        {w:"JELLYFISH", i:"🪼", f:"Jellyfish have no brains, no hearts, and no bones."},
+        {w:"SEAHORSE", i:"🦄", f:"Seahorses are the only fish that swim in an upright position."},
+        {w:"TREASURE", i:"💰", f:"There is more gold at the bottom of the ocean than in banks!"},
+        {w:"ANCHOR", i:"⚓", f:"Anchors keep big ships from floating away in the wind."},
+        {w:"REEF", i:"🐠", f:"Great Barrier Reef is so big it can be seen from space!"},
+        {w:"SNAIL", i:"🐌", f:"Sea snails have thousands of tiny teeth on their tongues."},
+        {w:"KELP", i:"🌿", f:"Kelp is a giant seaweed that can grow 2 feet in one day."},
+        {w:"EEL", i:"🐍", f:"Some eels can send out electricity to hunt for food."},
+        {w:"RAY", i:"🛹", f:"Stingrays are cousins of sharks and have no bones either."},
+        {w:"DIVE", i:"🤿", f:"Divers wear fins on their feet to help them swim like a fish."},
+        {w:"TIDE", i:"🌊", f:"The moon's gravity pulls the ocean water to create tides."},
+        {w:"STARFISH", i:"⭐", f:"Starfish can grow a whole new arm if they lose one."},
+        {w:"CLAM", i:"🐚", f:"Giant clams can live to be over 100 years old."},
+        {w:"BLUE", i:"💙", f:"The deep ocean is dark because sunlight cannot reach that far."},
+        {w:"SALT", i:"🧂", f:"If you removed all the salt from the ocean, it would cover the land."},
+        {w:"WAVE", i:"🌊", f:"Wind blowing over the water creates the waves we see at the beach."},
+        {w:"ORCA", i:"🐳", f:"Orcas are actually the largest members of the dolphin family."}
+        ],
+        jungle: [
+  {w:"LION", i:"🦁", f:"Lions are known as the kings of the jungle."},
+  {w:"TIGER", i:"🐅", f:"Tigers have unique stripes like fingerprints."},
+  {w:"ELEPHANT", i:"🐘", f:"Elephants are the largest land animals."},
+  {w:"MONKEY", i:"🐒", f:"Monkeys love climbing and swinging."},
+  {w:"GORILLA", i:"🦍", f:"Gorillas are very strong but gentle."},
+  {w:"SNAKE", i:"🐍", f:"Snakes smell using their tongues."},
+  {w:"PARROT", i:"🦜", f:"Parrots can mimic human speech."},
+  {w:"FROG", i:"🐸", f:"Frogs can jump many times their height."},
+  {w:"LEOPARD", i:"🐆", f:"Leopards are excellent climbers."},
+  {w:"VINE", i:"🌿", f:"Vines help animals swing across trees."}
+],
+weather: [
+  {w:"SUN", i:"☀️", f:"The sun gives us light and warmth."},
+  {w:"RAIN", i:"🌧️", f:"Rain helps plants grow."},
+  {w:"CLOUD", i:"☁️", f:"Clouds float in the sky."},
+  {w:"STORM", i:"⛈️", f:"Storms bring thunder and lightning."},
+  {w:"SNOW", i:"❄️", f:"Snow falls in cold weather."},
+  {w:"WIND", i:"🌬️", f:"Wind moves air around us."},
+  {w:"RAINBOW", i:"🌈", f:"Rainbows appear after rain."},
+  {w:"FOG", i:"🌫️", f:"Fog makes it hard to see."},
+  {w:"THUNDER", i:"⚡", f:"Thunder follows lightning."},
+  {w:"HAIL", i:"🧊", f:"Hail is frozen rain."}
+],
+school: [
+  {w:"BOOK", i:"📘", f:"Books help us learn new things."},
+  {w:"PENCIL", i:"✏️", f:"Pencils are used for writing."},
+  {w:"TEACHER", i:"👩‍🏫", f:"Teachers help students learn."},
+  {w:"BOARD", i:"🧑‍🏫", f:"Boards are used for teaching."},
+  {w:"BAG", i:"🎒", f:"Students carry books in bags."},
+  {w:"ERASER", i:"🩹", f:"Erasers remove pencil marks."},
+  {w:"RULER", i:"📏", f:"Rulers measure length."},
+  {w:"CLASS", i:"🏫", f:"Classes are where students learn."},
+  {w:"HOMEWORK", i:"📄", f:"Homework helps practice lessons."},
+  {w:"EXAM", i:"📝", f:"Exams test knowledge."}
+],
+fantasy: [
+  {w:"DRAGON", i:"🐉", f:"Dragons are mythical fire-breathing creatures."},
+  {w:"WIZARD", i:"🧙‍♂️", f:"Wizards use magic spells."},
+  {w:"FAIRY", i:"🧚", f:"Fairies are tiny magical beings."},
+  {w:"CASTLE", i:"🏰", f:"Castles were homes of kings and queens."},
+  {w:"UNICORN", i:"🦄", f:"Unicorns are magical horses with horns."},
+  {w:"KNIGHT", i:"🛡️", f:"Knights protect kingdoms."},
+  {w:"SPELL", i:"✨", f:"Spells are magical words."},
+  {w:"POTION", i:"🧪", f:"Potions can have magical effects."},
+  {w:"ELF", i:"🧝", f:"Elves are skilled archers."},
+  {w:"TREASURE", i:"💰", f:"Treasures are hidden riches."}
+],
+food: [
+  {w:"PIZZA", i:"🍕", f:"Pizza comes with many toppings."},
+  {w:"BURGER", i:"🍔", f:"Burgers can have cheese, veggies, or meat."},
+  {w:"APPLE", i:"🍎", f:"Apples keep you healthy."},
+  {w:"BANANA", i:"🍌", f:"Bananas are rich in potassium."},
+  {w:"CAKE", i:"🎂", f:"Cakes are popular for celebrations."},
+  {w:"ICECREAM", i:"🍦", f:"Ice cream melts when warm."},
+  {w:"RICE", i:"🍚", f:"Rice is a staple food in many countries."},
+  {w:"BREAD", i:"🍞", f:"Bread is made from flour."},
+  {w:"NOODLES", i:"🍜", f:"Noodles are popular worldwide."},
+  {w:"CHOCOLATE", i:"🍫", f:"Chocolate comes from cocoa beans."}
+],
+vehicles: [
+  {w:"CAR", i:"🚗", f:"Cars are the most common vehicles on roads."},
+  {w:"BUS", i:"🚌", f:"Buses carry many passengers at once."},
+  {w:"TRAIN", i:"🚆", f:"Trains run on tracks and carry goods and people."},
+  {w:"BIKE", i:"🚲", f:"Bikes are eco-friendly transport."},
+  {w:"TRUCK", i:"🚚", f:"Trucks transport heavy goods."},
+  {w:"AIRPLANE", i:"✈️", f:"Airplanes can fly across continents."},
+  {w:"HELICOPTER", i:"🚁", f:"Helicopters can hover in one place."},
+  {w:"SHIP", i:"🚢", f:"Ships travel across oceans."},
+  {w:"SUBMARINE", i:"🚤", f:"Submarines travel underwater."},
+  {w:"SCOOTER", i:"🛵", f:"Scooters are easy to ride in cities."}
+]
+    };
+
+    let userName = "", currentTheme = "space", currentAnswer = "", currentFact = "";
+    let wordsInLevel = 0, mathInLevel = 0;
+    const synth = window.speechSynthesis;
+
+    function speak(t) { const u = new SpeechSynthesisUtterance(t); synth.speak(u); }
+    function setTheme(t) { currentTheme = t; document.body.className = "theme-" + t; }
+
+    function initGame() {
+        userName = document.getElementById('player-name').value || "Farmer";
+        document.getElementById('setup-screen').style.display = "none";
+        document.getElementById('main-game').style.display = "block";
+        nextTask();
+    }
+
+    function nextTask() {
+        document.getElementById('user-input').value = "";
+        document.getElementById('fact-box').style.display = "none";
+        let bank = banks[currentTheme];
+        let item = bank[Math.floor(Math.random() * bank.length)];
+        currentAnswer = item.w; currentFact = item.f;
+        let scrambled = item.w.split('').sort(() => 0.5 - Math.random()).join('');
+        document.getElementById('visual').innerText = item.i;
+        document.getElementById('question-text').innerHTML = `<b>Unscramble: ${scrambled}</b>`;
+    }
+
+    function checkAnswer() {
+        if (document.getElementById('user-input').value.toUpperCase().trim() === currentAnswer) {
+            document.getElementById('fact-box').innerText = currentFact;
+            document.getElementById('fact-box').style.display = "block";
+            speak("Great job " + userName + "! " + currentFact);
+            setTimeout(nextTask, 5000);
+        }
+    }
+</script>
+</body>
+</html>

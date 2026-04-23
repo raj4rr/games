@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="UTF-8">
+<title>Canvas Racing Game</title>
+<style>
+  body { margin:0; overflow:hidden; }
+  #menu, #restartBtn { z-index:10; }
+  #menu { position:absolute; top:10px; left:10px; background:#222; color:#fff; padding:10px; }
+  #restartBtn {
+    position:absolute; top:50%; left:50%; transform: translate(-50%,-50%);
+    font-size:1.5em; padding:10px; display:none;
+  }
+  canvas { background:#555; display:block; margin:0 auto; }
+</style>
+</head>
+<body>
+<div id="menu">
+  Select your car:
+  <button onclick="chooseCar('red')">🚗 Red</button>
+  <button onclick="chooseCar('blue')">🚙 Blue</button>
+  <div id="carChoice"></div>
+  <button onclick="startGame()">Start Race</button>
+</div>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+<button id="restartBtn">Restart Game</button>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let gameRunning = false, score = 0;
+let player={}, police={}, obstacles=[], particles=[];
+let leftPressed=false, rightPressed=false;
+let imagesLoaded = false;
+
+// Load car image (placeholder 5x10 red rectangle as data URL)
+const carImg = new Image();
+carImg.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAABCAYAAAD01m7BAAAADElEQVR4AWMY4P+/GwADIwKcfpUTLwAAAABJRU5ErkJggg==";
+carImg.onload = () => { imagesLoaded = true; };
+
+// Road lanes (x positions)
+const lanes = [canvas.width/4 - 20, canvas.width/2 - 20, 3*canvas.width/4 - 20];
+
+function chooseCar(color) {
+  document.getElementById("carChoice").innerText = "Selected: " + color;
+  player.color = color;
+}
+
+function startGame() {
+  document.getElementById("menu").style.display = 'none';
+  score = 0; obstacles = []; particles = [];
+  // Initialize player and police
+  player = { lane:1, x: lanes[1], y: 500, width:40, height:60, speed:6 };
+  police = { lane:2, x: lanes[2], y: canvas.height+300, width:40, height:60, speed:2 };
+  gameRunning = true;
+  requestAnimationFrame(gameLoop);
+}
+
+function gameLoop() {
+  if (!gameRunning) return;
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+function update() {
+  // Handle input movement
+  if(leftPressed && player.lane>0) player.lane -= 0.05;
+  if(rightPressed && player.lane<2) player.lane += 0.05;
+  player.x = lanes[Math.round(player.lane)];
+  // Move police up
+  police.y -= police.speed;
+  // Collision check
+  if(Math.round(player.lane) === Math.round(police.lane) && police.y <= player.y) {
+    gameOver();
+  }
+  score++;
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Draw lanes
+  ctx.strokeStyle = "#FFF"; ctx.lineWidth = 4;
+  ctx.setLineDash([20,15]);
+  ctx.beginPath();
+  ctx.moveTo(canvas.width/3,0); ctx.lineTo(canvas.width/3,canvas.height);
+  ctx.moveTo(2*canvas.width/3,0); ctx.lineTo(2*canvas.width/3,canvas.height);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Draw player
+  if(imagesLoaded) ctx.drawImage(carImg, player.x, player.y, player.width, player.height);
+  else {
+    ctx.fillStyle = player.color || 'red';
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+  }
+  // Draw police (white rectangle)
+  ctx.fillStyle = 'white';
+  ctx.fillRect(police.x, police.y, police.width, police.height);
+  // Draw obstacles (grey)
+  obstacles.forEach(o => {
+    ctx.fillStyle='gray'; ctx.fillRect(o.x,o.y,o.width,o.height);
+  });
+  // Draw explosion particles
+  particles.forEach(p => {
+    ctx.fillStyle='orange'; ctx.fillRect(p.x,p.y,p.size,p.size);
+  });
+  // Score
+  ctx.fillStyle='yellow'; ctx.font='20px Arial';
+  ctx.fillText("Score: "+score, 10, 30);
+}
+
+function gameOver() {
+  gameRunning = false;
+  // Spawn particles for explosion
+  for(let i=0;i<30;i++) {
+    particles.push({
+      x: player.x+player.width/2,
+      y: player.y+player.height/2,
+      size: 4+Math.random()*6,
+      vx: (Math.random()-0.5)*4,
+      vy: (Math.random()-0.5)*4
+    });
+  }
+  // Show "CRASH" text
+  ctx.fillStyle='white'; ctx.font='50px sans-serif';
+  ctx.fillText("CRASH!", 120, canvas.height/2);
+  // Show restart button
+  document.getElementById("restartBtn").style.display = 'block';
+}
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  document.getElementById("restartBtn").style.display = 'none';
+  document.getElementById("menu").style.display = 'block';
+});
+
+window.addEventListener("keydown", (e) => {
+  if(["ArrowLeft","ArrowRight"].includes(e.key)) e.preventDefault(); // block scroll【21†L213-L221】
+  if(e.key === "ArrowLeft") leftPressed = true;
+  if(e.key === "ArrowRight") rightPressed = true;
+});
+window.addEventListener("keyup", (e) => {
+  if(e.key === "ArrowLeft") leftPressed = false;
+  if(e.key === "ArrowRight") rightPressed = false;
+});
+canvas.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  let tx = e.touches[0].pageX - canvas.offsetLeft;
+  if(tx < canvas.width/2) leftPressed=true;
+  else rightPressed=true;
+});
+canvas.addEventListener("touchend", () => { leftPressed = rightPressed = false; });
+</script>
+</body>
+</html>
